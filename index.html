@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyJudge - Luyện tập Python 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <style>
+        .CodeMirror { height: 100%; font-size: 15px; font-family: 'Consolas', 'Courier New', monospace; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #111827; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Header -->
+    <header class="bg-gray-900 border-b border-gray-800 px-4 py-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span class="bg-blue-600 text-white font-bold px-2.5 py-1 rounded text-sm">PY3</span>
+            <h1 class="font-bold text-lg tracking-wide text-blue-400">PyJudge <span class="text-xs text-gray-400 font-normal">| Luyện tập Nhập/Xuất, Rẽ nhánh, Vòng lặp & Mảng</span></h1>
+        </div>
+        <div class="flex items-center gap-4 text-sm">
+            <div id="py-status" class="flex items-center gap-2 text-yellow-400">
+                <span class="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-ping"></span>
+                Đang tải trình biên dịch Python 3...
+            </div>
+            <div class="bg-gray-800 px-3 py-1 rounded-full border border-gray-700">
+                Đã giải: <span id="solved-count" class="font-bold text-green-400">0</span> / 100
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Sidebar: Problem List -->
+        <aside class="w-72 bg-gray-900 border-r border-gray-800 flex flex-col">
+            <div class="p-3 border-b border-gray-800 space-y-2">
+                <input type="text" id="search-input" placeholder="Tìm tên bài hoặc mã bài..." class="w-full bg-gray-950 border border-gray-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500">
+                <div class="flex gap-1 text-xs">
+                    <button onclick="filterDiff('ALL')" class="diff-btn flex-1 py-1 rounded bg-blue-600 font-semibold" data-diff="ALL">Tất cả</button>
+                    <button onclick="filterDiff('Dễ')" class="diff-btn flex-1 py-1 rounded bg-gray-800 hover:bg-gray-700 text-green-400" data-diff="Dễ">Dễ</button>
+                    <button onclick="filterDiff('Trung bình')" class="diff-btn flex-1 py-1 rounded bg-gray-800 hover:bg-gray-700 text-yellow-400" data-diff="Trung bình">TB</button>
+                    <button onclick="filterDiff('Khó')" class="diff-btn flex-1 py-1 rounded bg-gray-800 hover:bg-gray-700 text-red-400" data-diff="Khó">Khó</button>
+                </div>
+            </div>
+            <div id="problem-list" class="flex-1 overflow-y-auto divide-y divide-gray-800/60"></div>
+        </aside>
+
+        <!-- Problem Description -->
+        <section class="w-5/12 bg-gray-950 border-r border-gray-800 p-6 overflow-y-auto select-text">
+            <div class="flex items-center justify-between mb-3">
+                <span id="prob-tag" class="text-xs font-semibold px-2.5 py-0.5 rounded bg-green-900/50 text-green-400 border border-green-700/50">Dễ</span>
+                <span id="prob-topic" class="text-xs text-gray-400">Chủ đề: Nhập xuất</span>
+            </div>
+            <h2 id="prob-title" class="text-2xl font-bold text-white mb-4">1. Đang tải...</h2>
+            <div id="prob-desc" class="text-gray-300 space-y-3 text-sm leading-relaxed mb-6"></div>
+
+            <div class="space-y-4">
+                <div>
+                    <h3 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-1">Dữ liệu vào (Standard Input)</h3>
+                    <div id="prob-input" class="bg-gray-900 border border-gray-800 rounded p-3 text-sm text-gray-200"></div>
+                </div>
+                <div>
+                    <h3 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-1">Dữ liệu ra (Standard Output)</h3>
+                    <div id="prob-output" class="bg-gray-900 border border-gray-800 rounded p-3 text-sm text-gray-200"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <h3 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-1">Ví dụ Input</h3>
+                        <pre id="prob-ex-in" class="bg-gray-900 border border-gray-800 rounded p-3 text-xs font-mono text-blue-300 overflow-x-auto"></pre>
+                    </div>
+                    <div>
+                        <h3 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-1">Ví dụ Output</h3>
+                        <pre id="prob-ex-out" class="bg-gray-900 border border-gray-800 rounded p-3 text-xs font-mono text-green-300 overflow-x-auto"></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Code Editor & Judge Console -->
+        <section class="flex-1 flex flex-col bg-gray-900">
+            <div class="bg-gray-900 border-b border-gray-800 px-4 py-2 flex items-center justify-between">
+                <span class="text-xs font-mono text-gray-400">solution.py (Python 3.11)</span>
+                <div class="flex gap-2">
+                    <button onclick="resetCode()" class="px-3 py-1 text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 rounded border border-gray-700">Khôi phục mẫu</button>
+                    <button id="run-btn" onclick="submitCode()" disabled class="px-4 py-1 text-xs font-bold bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded shadow flex items-center gap-1.5 transition">
+                        <span>▶ Nộp bài & Chấm điểm</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Editor -->
+            <div class="flex-1 overflow-hidden">
+                <textarea id="code-editor"></textarea>
+            </div>
+
+            <!-- Result Panel -->
+            <div class="h-64 bg-gray-950 border-t border-gray-800 flex flex-col">
+                <div class="px-4 py-2 bg-gray-900/80 border-b border-gray-800 flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Kết quả chấm test</span>
+                    <span id="verdict-badge" class="text-xs font-bold"></span>
+                </div>
+                <div id="test-results" class="flex-1 p-4 overflow-y-auto space-y-2 text-xs font-mono select-text">
+                    <div class="text-gray-500 italic">Nhấn "Nộp bài & Chấm điểm" để chạy code của bạn qua bộ test...</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="problems.js"></script>
+    <script>
+        let pyodide = null;
+        let currentProblem = null;
+        let currentFilter = 'ALL';
+        let solvedSet = new Set(JSON.parse(localStorage.getItem('pyjudge_solved') || '[]'));
+
+        // Init CodeMirror
+        const editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
+            mode: 'python',
+            theme: 'dracula',
+            lineNumbers: true,
+            indentUnit: 4,
+            tabSize: 4,
+            indentWithTabs: false
+        });
+
+        // Init Pyodide
+        async function initPython() {
+            try {
+                pyodide = await loadPyodide();
+                document.getElementById('py-status').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-green-500"></span><span class="text-green-400">Python 3 Sẵn sàng</span>`;
+                document.getElementById('run-btn').disabled = false;
+            } catch (e) {
+                document.getElementById('py-status').innerHTML = `<span class="text-red-400">Lỗi tải Python: ${e.message}</span>`;
+            }
+        }
+
+        function updateSolvedUI() {
+            document.getElementById('solved-count').innerText = solvedSet.size;
+            localStorage.setItem('pyjudge_solved', JSON.stringify([...solvedSet]));
+        }
+
+        function filterDiff(diff) {
+            currentFilter = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.classList.toggle('bg-blue-600', btn.dataset.diff === diff);
+                btn.classList.toggle('bg-gray-800', btn.dataset.diff !== diff);
+            });
+            renderProblemList();
+        }
+
+        document.getElementById('search-input').addEventListener('input', renderProblemList);
+
+        function renderProblemList() {
+            const keyword = document.getElementById('search-input').value.toLowerCase();
+            const listEl = document.getElementById('problem-list');
+            listEl.innerHTML = '';
+
+            PROBLEMS.filter(p => {
+                const matchDiff = currentFilter === 'ALL' || p.difficulty === currentFilter;
+                const matchKey = p.title.toLowerCase().includes(keyword) || String(p.id).includes(keyword) || p.topic.toLowerCase().includes(keyword);
+                return matchDiff && matchKey;
+            }).forEach(prob => {
+                const isSolved = solvedSet.has(prob.id);
+                const isActive = currentProblem && currentProblem.id === prob.id;
+                const diffColor = prob.difficulty === 'Dễ' ? 'text-green-400' : (prob.difficulty === 'Trung bình' ? 'text-yellow-400' : 'text-red-400');
+
+                const item = document.createElement('div');
+                item.className = `p-3 cursor-pointer hover:bg-gray-800/80 transition flex items-center justify-between ${isActive ? 'bg-gray-800 border-l-4 border-blue-500' : ''}`;
+                item.onclick = () => selectProblem(prob);
+                item.innerHTML = `
+                    <div class="truncate pr-2">
+                        <div class="text-sm font-medium ${isSolved ? 'text-green-300' : 'text-gray-200'} truncate">
+                            ${isSolved ? '✔ ' : ''}${prob.id}. ${prob.title}
+                        </div>
+                        <div class="text-xs text-gray-500 mt-0.5">${prob.topic}</div>
+                    </div>
+                    <span class="text-xs font-semibold ${diffColor} shrink-0">${prob.difficulty}</span>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function selectProblem(prob) {
+            currentProblem = prob;
+            document.getElementById('prob-title').innerText = `${prob.id}. ${prob.title}`;
+            document.getElementById('prob-desc').innerHTML = prob.desc;
+            document.getElementById('prob-input').innerHTML = prob.inputDesc;
+            document.getElementById('prob-output').innerHTML = prob.outputDesc;
+            document.getElementById('prob-ex-in').innerText = prob.tests[0].in;
+            document.getElementById('prob-ex-out').innerText = prob.tests[0].out;
+            document.getElementById('prob-topic').innerText = `Chủ đề: ${prob.topic}`;
+
+            const tag = document.getElementById('prob-tag');
+            tag.innerText = prob.difficulty;
+            tag.className = `text-xs font-semibold px-2.5 py-0.5 rounded border ${
+                prob.difficulty === 'Dễ' ? 'bg-green-900/40 text-green-400 border-green-700' :
+                prob.difficulty === 'Trung bình' ? 'bg-yellow-900/40 text-yellow-400 border-yellow-700' :
+                'bg-red-900/40 text-red-400 border-red-700'
+            }`;
+
+            const savedCode = localStorage.getItem(`pyjudge_code_${prob.id}`);
+            editor.setValue(savedCode || prob.starterCode || '# Viết code Python 3 của bạn ở đây\n');
+            document.getElementById('test-results').innerHTML = `<div class="text-gray-500 italic">Sẵn sàng chấm bài "${prob.title}" (${prob.tests.length} test cases)...</div>`;
+            document.getElementById('verdict-badge').innerText = '';
+            renderProblemList();
+        }
+
+        function resetCode() {
+            if (!currentProblem) return;
+            editor.setValue(currentProblem.starterCode || '# Viết code Python 3 của bạn ở đây\n');
+        }
+
+        async function submitCode() {
+            if (!pyodide || !currentProblem) return;
+            const userCode = editor.getValue();
+            localStorage.setItem(`pyjudge_code_${currentProblem.id}`, userCode);
+
+            const resultsEl = document.getElementById('test-results');
+            const badgeEl = document.getElementById('verdict-badge');
+            resultsEl.innerHTML = `<div class="text-blue-400">Đang biên dịch và chạy các test cases...</div>`;
+            badgeEl.innerText = '';
+
+            await new Promise(r => setTimeout(r, 30));
+
+            let passedCount = 0;
+            let htmlOut = '';
+
+            for (let i = 0; i < currentProblem.tests.length; i++) {
+                const tc = currentProblem.tests[i];
+                const t0 = performance.now();
+                try {
+                    pyodide.globals.set("__user_code__", userCode);
+                    pyodide.globals.set("__test_input__", tc.in);
+
+                    const rawOutput = await pyodide.runPythonAsync(`
+import sys, io
+sys.stdin = io.StringIO(__test_input__)
+_buf = io.StringIO()
+_old_stdout = sys.stdout
+sys.stdout = _buf
+try:
+    exec(__user_code__, {})
+finally:
+    sys.stdout = _old_stdout
+_buf.getvalue()
+                    `);
+
+                    const elapsed = (performance.now() - t0).toFixed(1);
+                    const actual = rawOutput.trim().replace(/\r\n/g, '\n');
+                    const expected = tc.out.trim().replace(/\r\n/g, '\n');
+
+                    if (actual === expected) {
+                        passedCount++;
+                        htmlOut += `
+                        <div class="p-2.5 rounded bg-green-950/40 border border-green-800/60 flex justify-between items-center">
+                            <span class="text-green-400 font-bold">✔ Test #${i + 1}: Accepted (AC)</span>
+                            <span class="text-gray-400">${elapsed} ms</span>
+                        </div>`;
+                    } else {
+                        htmlOut += `
+                        <div class="p-3 rounded bg-red-950/40 border border-red-800/60 space-y-1.5">
+                            <div class="flex justify-between text-red-400 font-bold">
+                                <span>✘ Test #${i + 1}: Wrong Answer (WA)</span>
+                                <span class="text-gray-400">${elapsed} ms</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 pt-1 text-gray-300">
+                                <div><span class="text-gray-500 block">Input:</span><pre class="bg-gray-900 p-1.5 rounded mt-0.5 overflow-x-auto">${tc.in}</pre></div>
+                                <div><span class="text-gray-500 block">Output của bạn:</span><pre class="bg-gray-900 p-1.5 rounded mt-0.5 text-red-300 overflow-x-auto">${actual || '(Trống)'}</pre></div>
+                                <div><span class="text-gray-500 block">Đáp án đúng:</span><pre class="bg-gray-900 p-1.5 rounded mt-0.5 text-green-300 overflow-x-auto">${expected}</pre></div>
+                            </div>
+                        </div>`;
+                    }
+                } catch (err) {
+                    htmlOut += `
+                    <div class="p-3 rounded bg-yellow-950/40 border border-yellow-800/60 space-y-1">
+                        <div class="text-yellow-400 font-bold">⚠ Test #${i + 1}: Runtime Error (RE)</div>
+                        <pre class="text-red-300 whitespace-pre-wrap text-xs bg-gray-900 p-2 rounded">${err.message}</pre>
+                    </div>`;
+                    break;
+                }
+            }
+
+            resultsEl.innerHTML = htmlOut;
+            if (passedCount === currentProblem.tests.length) {
+                badgeEl.innerHTML = `<span class="text-green-400">ACCEPTED (${passedCount}/${currentProblem.tests.length})</span>`;
+                solvedSet.add(currentProblem.id);
+                updateSolvedUI();
+                renderProblemList();
+            } else {
+                badgeEl.innerHTML = `<span class="text-red-400">PASSED ${passedCount}/${currentProblem.tests.length} TESTS</span>`;
+            }
+        }
+
+        updateSolvedUI();
+        renderProblemList();
+        if (PROBLEMS.length > 0) selectProblem(PROBLEMS[0]);
+        initPython();
+    </script>
+</body>
+</html>
