@@ -3,15 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PyJudge - Luyện tập Python 3</title>
+    <title>PyJudge by Nguyễn Đình Lê Hoàng - Luyện tập Python 3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    
+    <!-- CodeMirror Core & Dracula Theme -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    
+    <!-- Addons: Auto Close Brackets, Match Brackets & Autocomplete Hint -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/anyword-hint.min.js"></script>
+
     <style>
         .CodeMirror { height: 100%; font-size: 15px; font-family: 'Consolas', 'Courier New', monospace; }
+        .CodeMirror-hints {
+            background: #1f2937 !important;
+            border: 1px solid #374151 !important;
+            border-radius: 6px !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important;
+            font-family: 'Consolas', monospace !important;
+            font-size: 13px !important;
+            z-index: 9999 !important;
+        }
+        .CodeMirror-hint { color: #e5e7eb !important; padding: 4px 10px !important; }
+        li.CodeMirror-hint-active { background: #2563eb !important; color: #ffffff !important; }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #111827; }
         ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
@@ -22,8 +44,15 @@
     <!-- Header -->
     <header class="bg-gray-900 border-b border-gray-800 px-4 py-2.5 flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <span class="bg-blue-600 text-white font-bold px-2.5 py-1 rounded text-sm">PY3</span>
-            <h1 class="font-bold text-lg tracking-wide text-blue-400">PyJudge <span class="text-xs text-gray-400 font-normal">| Luyện tập Nhập/Xuất, Rẽ nhánh, Vòng lặp & Mảng</span></h1>
+            <span class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold px-2.5 py-1 rounded text-sm shadow">PY3</span>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-lg tracking-wide text-blue-400">PyJudge</h1>
+                    <span class="text-xs bg-indigo-950/90 text-indigo-300 border border-indigo-700/70 px-2.5 py-0.5 rounded-full font-medium">
+                        ✦ Phát triển bởi Nguyễn Đình Lê Hoàng • K71 UET
+                    </span>
+                </div>
+            </div>
         </div>
         <div class="flex items-center gap-4 text-sm">
             <div id="py-status" class="flex items-center gap-2 text-yellow-400">
@@ -87,7 +116,10 @@
         <!-- Code Editor & Judge Console -->
         <section class="flex-1 flex flex-col bg-gray-900">
             <div class="bg-gray-900 border-b border-gray-800 px-4 py-2 flex items-center justify-between">
-                <span class="text-xs font-mono text-gray-400">solution.py (Python 3.11)</span>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-mono text-gray-400">solution.py (Python 3.11)</span>
+                    <span class="text-[11px] text-gray-500 hidden sm:inline">• Gõ tự động đóng ngoặc & gợi ý lệnh (Ctrl + Space)</span>
+                </div>
                 <div class="flex gap-2">
                     <button onclick="resetCode()" class="px-3 py-1 text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 rounded border border-gray-700">Khôi phục mẫu</button>
                     <button id="run-btn" onclick="submitCode()" disabled class="px-4 py-1 text-xs font-bold bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded shadow flex items-center gap-1.5 transition">
@@ -114,6 +146,16 @@
         </section>
     </div>
 
+    <!-- Personal Brand Footer -->
+    <footer class="bg-gray-900 border-t border-gray-800 px-4 py-1.5 flex items-center justify-between text-xs text-gray-400">
+        <div>
+            Hệ thống luyện tập thuật toán Python 3 • Thiết kế & Xây dựng bởi <span class="text-blue-400 font-semibold">Nguyễn Đình Lê Hoàng</span> (K71 - Trường ĐH Công nghệ, ĐHQGHN)
+        </div>
+        <div class="hidden md:block text-gray-500">
+            Auto-Close Brackets & Smart Python Autocomplete Enabled
+        </div>
+    </footer>
+
     <script src="problems.js"></script>
     <script>
         let pyodide = null;
@@ -121,14 +163,76 @@
         let currentFilter = 'ALL';
         let solvedSet = new Set(JSON.parse(localStorage.getItem('pyjudge_solved') || '[]'));
 
-        // Init CodeMirror
+        // Danh sách từ khóa & hàm Python 3 phổ biến để gợi ý thông minh
+        const PYTHON_KEYWORDS = [
+            "False", "None", "True", "and", "as", "assert", "async", "await", "break",
+            "class", "continue", "def", "del", "elif", "else", "except", "finally",
+            "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal",
+            "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
+            "print", "input", "int", "float", "str", "bool", "list", "dict", "set", "tuple",
+            "len", "range", "enumerate", "zip", "map", "filter", "sorted", "reversed",
+            "sum", "min", "max", "abs", "round", "pow", "divmod", "chr", "ord", "bin", "hex",
+            "append", "extend", "insert", "pop", "remove", "clear", "index", "count", "sort", "reverse",
+            "split", "strip", "lstrip", "rstrip", "join", "replace", "find", "lower", "upper",
+            "isalpha", "isdigit", "isalnum", "startswith", "endswith",
+            "keys", "values", "items", "get", "update",
+            "math", "isqrt", "sqrt", "gcd", "lcm", "ceil", "floor", "factorial", "sys", "stdin"
+        ];
+
+        function pythonHint(cm) {
+            const cur = cm.getCursor();
+            const token = cm.getTokenAt(cur);
+            const word = token.string;
+            const start = token.start;
+            const end = cur.ch;
+
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(word)) return null;
+
+            // Kết hợp từ khóa Python và các biến đã viết trong file hiện tại
+            const docWords = cm.getValue().match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+            const pool = Array.from(new Set([...PYTHON_KEYWORDS, ...docWords]));
+
+            const list = pool.filter(item => item.startsWith(word) && item !== word).sort();
+            if (list.length === 0) return null;
+
+            return {
+                list: list,
+                from: CodeMirror.Pos(cur.line, start),
+                to: CodeMirror.Pos(cur.line, end)
+            };
+        }
+
+        // Init CodeMirror với Auto Close Brackets & Autocomplete
         const editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
             mode: 'python',
             theme: 'dracula',
             lineNumbers: true,
             indentUnit: 4,
             tabSize: 4,
-            indentWithTabs: false
+            indentWithTabs: false,
+            autoCloseBrackets: true,
+            matchBrackets: true,
+            extraKeys: {
+                "Ctrl-Space": function(cm) {
+                    cm.showHint({ hint: pythonHint, completeSingle: false });
+                },
+                "Tab": function(cm) {
+                    if (cm.somethingSelected()) {
+                        cm.indentSelection("add");
+                    } else {
+                        cm.replaceSelection("    ", "end");
+                    }
+                }
+            }
+        });
+
+        // Tự động bật bảng gợi ý khi đang gõ tên biến/hàm
+        editor.on("inputRead", function(cm, change) {
+            if (change.origin !== "+input") return;
+            const ch = change.text[0];
+            if (/[a-zA-Z_]/.test(ch) && !cm.state.completionActive) {
+                cm.showHint({ hint: pythonHint, completeSingle: false });
+            }
         });
 
         // Init Pyodide
